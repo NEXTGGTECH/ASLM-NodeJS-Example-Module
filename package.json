@@ -1,0 +1,12 @@
+{
+    "name": "aslm-nodejs-example",
+    "version": "1.0.0",
+    "description": "This module a reference ASLM API for defining settings, publishing a download catalog, receiving the ASLM theme and locale, and communicating with other modules",
+    "main": "main.js",
+    "dependencies": {
+        "express": "^5.0.0"
+    },
+    "engines": {
+        "node": ">=20.0.0"
+    }
+}
