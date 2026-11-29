@@ -25,12 +25,17 @@ function manifestSummary() {
     const deps = manifest.dependencies || {};
 
     return {
+        fileVersion: manifest.fileVersion,
         id: manifest.id,
         name: manifest.name,
         version: manifest.version,
         type: manifest.type,
         author: manifest.author,
         hasPage: manifest.hasPage,
+        supportedPlatforms: manifest.supportedPlatforms || [],
+        engines: (manifest.engines || []).map(({ id, version, supportedPlatforms }) => ({
+            id, version, supportedPlatforms,
+        })),
         downloadsBridge: {
             protocolVersion: bridge.protocolVersion,
             entryPoint: bridge.entryPoint,
@@ -107,24 +112,17 @@ function createApp() {
 
         // Build a lookup table from manifest setting definitions.
         const manifestPath = path.join(BASE_DIR, "ASLM_Module.json");
-        const settingMeta = {};
+        let manifest = {};
         try {
-            const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-            for (const s of (manifest.settings || [])) {
-                const key = s.key || "";
-                settingMeta[key] = {
-                    type: s.type || "string",
-                    name: s.name || key,
-                    description: s.description || "",
-                    allowedValues: s.allowedValues || null,
-                    default: s.default !== undefined ? s.default : null,
-                };
-            }
-        } catch (_) {}
+            manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+        } catch (_) {
+            // Runtime values are still available when the manifest cannot be read.
+        }
+        const settingMeta = new Map((manifest.settings || []).map((s) => [s.key, s]));
 
-        // Join runtime values with type, labels, and allowedValues for the UI table.
+        // Join runtime values with the dependency metadata used by the settings table.
         const enriched = Object.entries(settings).map(([key, value]) => {
-            const meta = settingMeta[key] || {};
+            const meta = settingMeta.get(key) || {};
             return {
                 key,
                 value,
@@ -132,7 +130,8 @@ function createApp() {
                 name: meta.name || key,
                 description: meta.description || "",
                 allowedValues: meta.allowedValues || null,
-                default: meta.default !== undefined ? meta.default : null,
+                default: meta.default ?? null,
+                dependsOn: meta.dependsOn ?? null,
             };
         });
 
